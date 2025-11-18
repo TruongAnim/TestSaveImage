@@ -70,6 +70,52 @@ class SaveImageViewModel : ViewModel() {
         }
     }
 
+    fun saveImageToAppFolderAndScan(context: Context) {
+        if (isSaving) return
+
+        viewModelScope.launch {
+            isSaving = true
+            statusMessage = null
+            try {
+                val uri = withContext(Dispatchers.IO) {
+                    ImageSaveUtils.saveImageToAppFolderAndScan(
+                        context = context,
+                        imageUrl = imageUrl
+                    )
+                }
+                statusMessage = "Saved to app folder: $uri"
+            } catch (e: Exception) {
+                statusMessage = "Save to app folder failed: ${e.message}"
+            } finally {
+                isSaving = false
+            }
+        }
+    }
+
+    fun saveImageToGuessedPublicPath(context: Context) {
+        if (isSaving) return
+
+        viewModelScope.launch {
+            isSaving = true
+            statusMessage = null
+            try {
+                val uri = withContext(Dispatchers.IO) {
+                    ImageSaveUtils.saveImageToGuessedPublicPicturesPath(
+                        context = context,
+                        imageUrl = imageUrl
+                    )
+                }
+                statusMessage = "Saved to guessed public path: $uri"
+            } catch (e: Exception) {
+                statusMessage = "Save to guessed public path failed: ${e.message}"
+            } finally {
+                isSaving = false
+            }
+        }
+    }
+
+
+
     companion object {
         const val DEFAULT_IMAGE_URL = "https://picsum.photos/600/400"
     }

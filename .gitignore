@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+
+# Keystore & signing configs
+/key.properties
+app/upload-keystore.jks
+*.jks

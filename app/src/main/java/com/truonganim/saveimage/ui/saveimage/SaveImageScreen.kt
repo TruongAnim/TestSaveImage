@@ -1,7 +1,5 @@
 package com.truonganim.saveimage.ui.saveimage
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,23 +35,6 @@ fun SaveImageScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
-
-    val needsWritePermission = remember { Build.VERSION.SDK_INT < Build.VERSION_CODES.Q }
-    var hasWritePermission by remember {
-        mutableStateOf(
-            !needsWritePermission ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasWritePermission = granted
-    }
 
     val imageBitmap = viewModel.imageBitmap
     val isLoading = viewModel.isLoading
@@ -127,23 +107,9 @@ fun SaveImageScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            if (needsWritePermission && !hasWritePermission) {
-                Text(
-                    text = "On Android 8 (API 26), storage permission is required to save to gallery.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
             Button(
                 onClick = {
-                    if (needsWritePermission && !hasWritePermission) {
-                        permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else {
-                        viewModel.saveImageToGallery(context)
-                    }
+                    viewModel.saveImageToGallery(context)
                 },
                 enabled = !isSaving && !isLoading
             ) {
@@ -157,6 +123,28 @@ fun SaveImageScreen(
                     )
                 }
                 Text(text = "Save via MediaStore + OutputStream")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = {
+                    viewModel.saveImageToAppFolderAndScan(context)
+                },
+                enabled = !isSaving && !isLoading
+            ) {
+                Text(text = "Save to app folder + scan (no permission)")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = {
+                    viewModel.saveImageToGuessedPublicPath(context)
+                },
+                enabled = !isSaving && !isLoading
+            ) {
+                Text(text = "Save to guessed public Pictures path")
             }
 
             if (statusMessage != null) {

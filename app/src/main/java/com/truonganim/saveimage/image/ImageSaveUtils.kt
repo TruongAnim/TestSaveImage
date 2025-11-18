@@ -6,8 +6,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.media.MediaScannerConnection
 import android.os.Environment
 import android.provider.MediaStore
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -86,5 +89,77 @@ object ImageSaveUtils {
             throw e
         }
     }
+
+    @Throws(IOException::class)
+    fun saveImageToAppFolderAndScan(
+        context: Context,
+        imageUrl: String,
+        mimeType: String = "image/jpeg"
+    ): Uri {
+        val bitmap = downloadBitmapFromUrl(imageUrl)
+            ?: throw IOException("Unable to download image.")
+
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            ?: throw IOException("External storage not available.")
+
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw IOException("Failed to create directory: ${dir.absolutePath}")
+        }
+
+        val fileName = "app_image_${System.currentTimeMillis()}.jpg"
+        val file = File(dir, fileName)
+
+        FileOutputStream(file).use { outputStream ->
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, outputStream)) {
+                throw IOException("Bitmap compression failed.")
+            }
+        }
+
+        MediaScannerConnection.scanFile(
+            context,
+            arrayOf(file.absolutePath),
+            arrayOf(mimeType),
+            null
+        )
+
+        return Uri.fromFile(file)
+    }
+
+    @Throws(IOException::class)
+    fun saveImageToGuessedPublicPicturesPath(
+        context: Context,
+        imageUrl: String,
+        mimeType: String = "image/jpeg"
+    ): Uri {
+        val bitmap = downloadBitmapFromUrl(imageUrl)
+            ?: throw IOException("Unable to download image.")
+
+        val picturesDir = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_PICTURES
+        )
+
+        if (!picturesDir.exists() && !picturesDir.mkdirs()) {
+            throw IOException("Failed to create directory: ${picturesDir.absolutePath}")
+        }
+
+        val fileName = "guessed_public_${System.currentTimeMillis()}.jpg"
+        val file = File(picturesDir, fileName)
+
+        FileOutputStream(file).use { outputStream ->
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, outputStream)) {
+                throw IOException("Bitmap compression failed.")
+            }
+        }
+
+        MediaScannerConnection.scanFile(
+            context,
+            arrayOf(file.absolutePath),
+            arrayOf(mimeType),
+            null
+        )
+
+        return Uri.fromFile(file)
+    }
+
 }
 
